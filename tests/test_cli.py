@@ -318,16 +318,15 @@ def test_missing_stdout_decrypt_does_not_call_kms(monkeypatch: pytest.MonkeyPatc
     assert fake_kms.calls == []
 
 
-def test_closed_stdout_list_is_a_clean_error(monkeypatch: pytest.MonkeyPatch, fake_kms: FakeKmsClient, capsys: pytest.CaptureFixture[str]) -> None:
+def test_missing_stdout_list_is_a_clean_error(monkeypatch: pytest.MonkeyPatch, fake_kms: FakeKmsClient, capsys: pytest.CaptureFixture[str]) -> None:
     _patch_client(monkeypatch, fake_kms)
-    stdout = io.BytesIO()
-    text = io.TextIOWrapper(stdout, encoding="utf-8")
-    text.close()
-    monkeypatch.setattr(sys, "stdout", text)
+    # Python sets sys.stdout to None when file descriptor 1 is closed at startup.
+    monkeypatch.setattr(sys, "stdout", None)
     assert run(["list"]) == 1
     captured = capsys.readouterr()
-    assert "kms-vault: error:" in captured.err
+    assert "kms-vault: error: stdout is closed" in captured.err
     assert "Traceback" not in captured.err
+    assert fake_kms.calls == []
 
 
 def test_missing_credentials_through_cli(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

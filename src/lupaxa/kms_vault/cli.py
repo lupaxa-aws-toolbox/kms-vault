@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import os
 import sys
@@ -225,16 +226,13 @@ def _flush_stdout(*, strict: bool = False) -> None:
 
 
 def _redirect_stdout_to_devnull() -> None:
-    try:
+    # Best effort: the original stdout error is reported either way.
+    with contextlib.suppress(OSError):
         devnull = os.open(os.devnull, os.O_WRONLY)
-    except OSError:
-        return
-    try:
-        os.dup2(devnull, 1)
-    except OSError:
-        pass
-    finally:
-        os.close(devnull)
+        try:
+            os.dup2(devnull, 1)
+        finally:
+            os.close(devnull)
 
 
 def _report_error(message: str) -> None:
